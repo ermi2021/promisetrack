@@ -1,0 +1,74 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+/* Colour always carries meaning: amber is a promise, rose is a dispute,
+   indigo is overdue or something that needs the owner. */
+@theme {
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-desk: #f4f5f9;
+  --color-text: #0f1330;
+  --color-soft: #5a6182;
+  --color-faint: #8a90ab;
+  --color-line: #e5e7ef;
+  --color-carbon: #3d3fd4;
+  --color-carbon-deep: #2c2ea8;
+  --color-carbon-tint: #eceefe;
+  --color-canary: #fdf0c2;
+  --color-canary-strong: #f0b41c;
+  --color-canary-ink: #744d00;
+  --color-pink: #fde4ea;
+  --color-pink-strong: #e8476f;
+  --color-pink-ink: #961540;
+  --color-later: #c9cfe4;
+  --color-ok: #11845a;
+  --color-ok-tint: #e2f5ec;
+  --shadow-card: 0 1px 2px rgb(15 19 48 / 0.04), 0 6px 20px -10px rgb(15 19 48 / 0.10);
+  --shadow-float: 0 10px 30px -8px rgb(15 19 48 / 0.30);
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-desk text-text font-sans antialiased;
+    font-size: 15px; line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 { font-stretch: 106%; font-weight: 650; letter-spacing: -0.02em; text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--color-carbon); outline-offset: 2px; border-radius: 6px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: 0.5; }
+  mark { color: inherit; padding: 1px 3px; border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+}
+
+@utility num { font-variant-numeric: tabular-nums; }
+@utility sheet {
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-card);
+}
+@utility field {
+  width: 100%;
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  color: var(--color-text);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &::placeholder { color: var(--color-faint); }
+  &:focus { outline: none; border-color: var(--color-carbon); box-shadow: 0 0 0 4px rgb(61 63 212 / 0.12); }
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@utility animate-rise { animation: rise 0.25s ease-out both; }
+@utility animate-spin { animation: spin 0.8s linear infinite; }
