@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: promisetrack
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: NODE_VERSION, value: 22.24.0 }
+      - { key: SESSION_SECRET, generateValue: true }
+      - { key: CRON_SECRET, generateValue: true }
+      - { key: DATABASE_URL, sync: false }
+      - { key: OWNER_PASSWORD_HASH, sync: false }
+      - { key: GEMINI_API_KEY, sync: false }
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: GOOGLE_CLIENT_SECRET, sync: false }
+      - { key: PUBLIC_URL, sync: false }
+      - { key: ALLOWED_RECIPIENTS, sync: false }
+      - { key: AGENCY_NAME, sync: false }
+      - { key: TIMEZONE, value: Africa/Addis_Ababa }
