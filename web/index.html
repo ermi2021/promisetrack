@@ -10,6 +10,10 @@
     <meta name="apple-mobile-web-app-title" content="PromiseTrack" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%233d3fd4'/><path d='m9.5 16.5 4.5 4.5 8.5-9.5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/><circle cx='25.5' cy='6.5' r='4.5' fill='%23f0b41c' stroke='%23fff' stroke-width='2'/></svg>" />
     <title>PromiseTrack</title>
+    <script>
+      // Apply the saved theme (or the device setting) before first paint, so there is no flash.
+      try { var t = localStorage.getItem('promisetrack-theme'), d = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; if (d) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#151a33'); } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -8,6 +8,7 @@
   --color-*: initial;
   --color-white: #ffffff;
   --color-black: #000000;
+  --color-surface: #ffffff;
   --color-desk: #f4f5f9;
   --color-text: #0f1330;
   --color-soft: #5a6182;
@@ -29,10 +30,38 @@
   --shadow-float: 0 10px 30px -8px rgb(15 19 48 / 0.30);
 }
 
+/* Dark theme: the same meanings, re-tuned for a dark page. `data-theme` is set before
+   first paint by the script in index.html, from the saved choice or the system setting. */
+:root { color-scheme: light; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-surface: #151a33;
+  --color-desk: #0b0e1d;
+  --color-text: #e8eaf6;
+  --color-soft: #a6acca;
+  --color-faint: #767d9f;
+  --color-line: #272d4b;
+  --color-carbon: #6c6ff2;
+  --color-carbon-deep: #5558e3;
+  --color-carbon-tint: #20244f;
+  --color-canary: #392d0d;
+  --color-canary-strong: #f0b41c;
+  --color-canary-ink: #f6d77e;
+  --color-pink: #3c1525;
+  --color-pink-strong: #f2567e;
+  --color-pink-ink: #ffa3bb;
+  --color-later: #3b4268;
+  --color-ok: #4fd19c;
+  --color-ok-tint: #11301f;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px -12px rgb(0 0 0 / 0.55);
+  --shadow-float: 0 12px 32px -8px rgb(0 0 0 / 0.65);
+}
+
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
   body {
     @apply bg-desk text-text font-sans antialiased;
+    transition: background-color 0.2s, color 0.2s;
     font-size: 15px; line-height: 1.5;
     -webkit-tap-highlight-color: transparent;
   }
@@ -46,14 +75,14 @@
 
 @utility num { font-variant-numeric: tabular-nums; }
 @utility sheet {
-  background: var(--color-white);
+  background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 1rem;
   box-shadow: var(--shadow-card);
 }
 @utility field {
   width: 100%;
-  background: var(--color-white);
+  background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 0.75rem;
   padding: 0.625rem 0.875rem;
