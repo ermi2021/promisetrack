@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { api, day } from './api.ts';
+import { type Theme, useTheme } from './theme.ts';
 import type { Overview } from './types.ts';
 import { Button, buttonLook, Icon, type IconName, Note, PageTitle, Pill } from './ui.tsx';
 
@@ -18,6 +19,25 @@ const Section = ({ icon, title, status, children }: { icon: IconName; title: str
     <div className="mt-3">{children}</div>
   </section>
 );
+
+const THEMES: [Theme, string, IconName][] = [['system', 'System', 'monitor'], ['light', 'Light', 'sun'], ['dark', 'Dark', 'moon']];
+
+function Appearance() {
+  const { theme, choose } = useTheme();
+  return (
+    <Section icon="sun" title="Appearance">
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-desk p-1" role="radiogroup" aria-label="Theme">
+        {THEMES.map(([value, name, icon]) => (
+          <button key={value} type="button" role="radio" aria-checked={theme === value} onClick={() => choose(value)}
+            className={`flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors ${theme === value ? 'bg-surface text-text shadow-sm' : 'text-soft hover:text-text'}`}>
+            <Icon name={icon} className="size-4" />{name}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-sm text-soft">System follows your phone or computer. Saved on this device.</p>
+    </Section>
+  );
+}
 
 export function Settings({ o, act, busy, route }: { o: Overview; act: (work: () => Promise<unknown>, done?: string) => Promise<boolean>; busy: boolean; route: string }) {
   const [form, setForm] = useState({ mode: o.mode, graceDays: o.graceDays, agency: o.agency });
@@ -62,6 +82,8 @@ export function Settings({ o, act, busy, route }: { o: Overview; act: (work: () 
           <p className="-mt-3 text-sm text-soft">The grace period is how many business days to wait after a promised date before following up. The agency name signs your emails.</p>
           <Button kind="main" type="submit" className="w-full sm:w-auto" disabled={busy || !form.agency.trim()}>Save settings</Button>
         </form>
+
+        <Appearance />
 
         <Section icon="mail" title="Gmail and Google Calendar" status={o.kind !== 'demo' && (o.google.email ? <Pill tone="paid">Connected</Pill> : <Pill tone="due">Not connected</Pill>)}>
           {route.includes('google=failed') && <div className="mb-3"><Note tone="pink">Google did not connect. Try again, and allow every permission on the Google screen.</Note></div>}

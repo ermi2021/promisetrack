@@ -6,6 +6,7 @@ import { Approvals } from './Approvals.tsx';
 import { Dashboard } from './Dashboard.tsx';
 import { InvoicePage, Invoices } from './Invoices.tsx';
 import { Settings } from './Settings.tsx';
+import { useTheme } from './theme.ts';
 import type { Overview } from './types.ts';
 import { Button, Evidence, Icon, type IconName, Loading } from './ui.tsx';
 
@@ -24,7 +25,7 @@ const Mark = ({ className = 'size-8' }: { className?: string }) => (
   <svg viewBox="0 0 32 32" className={className} aria-hidden>
     <rect width="32" height="32" rx="9" fill="var(--color-carbon)" />
     <path d="m9.5 16.5 4.5 4.5 8.5-9.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="25.5" cy="6.5" r="4.5" fill="var(--color-canary-strong)" stroke="var(--color-white)" strokeWidth="2" />
+    <circle cx="25.5" cy="6.5" r="4.5" fill="var(--color-canary-strong)" stroke="var(--color-surface)" strokeWidth="2" />
   </svg>
 );
 const Logo = () => (
@@ -44,10 +45,10 @@ function Welcome({ ownerLogin, done }: { ownerLogin: boolean; done: () => Promis
     <div className="relative min-h-dvh overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_85%_-10%,rgb(61_63_212/0.14),transparent),radial-gradient(40rem_24rem_at_-10%_110%,rgb(240_180_28/0.16),transparent)]" />
       <main className="mx-auto flex min-h-dvh max-w-6xl flex-col px-5 py-5 sm:px-8 sm:py-7">
-        <Logo />
+        <div className="flex items-center justify-between"><Logo /><ThemeButton /></div>
         <div className="grid flex-1 items-center gap-12 py-10 sm:py-14 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
           <div className="animate-rise">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-carbon/15 bg-white/70 px-3 py-1 text-sm font-medium text-carbon shadow-sm backdrop-blur"><Icon name="spark" className="size-4" />AI accounts receivable agent</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-carbon/15 bg-surface/70 px-3 py-1 text-sm font-medium text-carbon shadow-sm backdrop-blur"><Icon name="spark" className="size-4" />AI accounts receivable agent</span>
             <h1 className="mt-5 text-[2.5rem] leading-[1.04] sm:text-6xl">Reminder tools send emails. <span className="text-carbon">This agent handles the replies.</span></h1>
             <p className="mt-5 max-w-[46ch] text-lg text-soft">PromiseTrack chases overdue invoices for agencies, records what clients promise, and follows up when the money does not arrive.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -121,7 +122,7 @@ function Workspace({ signOut }: { signOut: () => Promise<void> }) {
 
   return (
     <div className="min-h-dvh pb-28 sm:pb-16">
-      <header className="sticky top-0 z-30 border-b border-line/80 bg-white/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-line/80 bg-surface/85 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:h-16 sm:px-6">
           <a href="#/" aria-label="PromiseTrack dashboard"><Logo /></a>
           <nav className="hidden items-center gap-1 sm:flex" aria-label="Main">
@@ -134,6 +135,7 @@ function Workspace({ signOut }: { signOut: () => Promise<void> }) {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden max-w-48 truncate text-sm text-soft lg:inline">{o.agency}</span>
+            <ThemeButton />
             <Button kind="quiet" size="sm" onClick={leave}><Icon name="logout" className="size-4" />{o.kind === 'demo' ? 'Leave demo' : 'Sign out'}</Button>
           </div>
         </div>
@@ -158,11 +160,11 @@ function Workspace({ signOut }: { signOut: () => Promise<void> }) {
       </main>
 
       {/* Phone navigation sits under the thumb. */}
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/90 backdrop-blur-xl sm:hidden" aria-label="Main">
+      <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/90 backdrop-blur-xl sm:hidden" aria-label="Main">
         <div className="grid grid-cols-4">
           {TABS.map(([to, name, icon]) => (
             <a key={to} href={`#${to}`} aria-current={isOn(to) ? 'page' : undefined} className={`relative flex flex-col items-center gap-0.5 pt-2.5 pb-2 text-[11px] font-semibold ${isOn(to) ? 'text-carbon' : 'text-faint'}`}>
-              <span className="relative"><Icon name={icon} className="size-6" />{to === '/approvals' && badge(o.waiting, 'absolute -top-1.5 -right-2.5 ring-2 ring-white')}</span>
+              <span className="relative"><Icon name={icon} className="size-6" />{to === '/approvals' && badge(o.waiting, 'absolute -top-1.5 -right-2.5 ring-2 ring-surface')}</span>
               {name}
             </a>
           ))}
@@ -171,10 +173,10 @@ function Workspace({ signOut }: { signOut: () => Promise<void> }) {
 
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 sm:bottom-6" role="status" aria-live="polite">
         {(job || message) && (
-          <div className={`pointer-events-auto flex w-full max-w-xl animate-rise items-center gap-3 rounded-2xl px-4 py-3 font-medium shadow-float sm:w-auto ${!job && message?.bad ? 'bg-pink text-pink-ink' : 'bg-text text-white'}`}>
-            {job ? <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <Icon name={message?.bad ? 'alert' : 'check'} className="size-4" />}
+          <div className={`pointer-events-auto flex w-full max-w-xl animate-rise items-center gap-3 rounded-2xl px-4 py-3 font-medium shadow-float sm:w-auto ${!job && message?.bad ? 'bg-pink text-pink-ink' : 'bg-text text-surface'}`}>
+            {job ? <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-surface/30 border-t-surface" /> : <Icon name={message?.bad ? 'alert' : 'check'} className="size-4" />}
             <span className="min-w-0 flex-1">{job ? job.progress : message!.text}</span>
-            {!job && <button type="button" aria-label="Close" className="-mr-1 grid size-7 place-items-center rounded-full hover:bg-white/10" onClick={() => setMessage(null)}><Icon name="x" className="size-4" /></button>}
+            {!job && <button type="button" aria-label="Close" className="-mr-1 grid size-7 place-items-center rounded-full hover:bg-surface/10" onClick={() => setMessage(null)}><Icon name="x" className="size-4" /></button>}
           </div>
         )}
       </div>
@@ -182,8 +184,20 @@ function Workspace({ signOut }: { signOut: () => Promise<void> }) {
   );
 }
 
+// One tap flips between light and dark; Settings also offers "follow the device".
+function ThemeButton() {
+  const { dark, choose } = useTheme();
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  return (
+    <button type="button" onClick={() => choose(dark ? 'light' : 'dark')} aria-label={label} title={label}
+      className="grid size-9 shrink-0 place-items-center rounded-full text-soft transition-colors hover:bg-desk hover:text-text">
+      <Icon name={dark ? 'sun' : 'moon'} className="size-[18px]" />
+    </button>
+  );
+}
+
 const DemoButton = (p: ButtonHTMLAttributes<HTMLButtonElement>) => (
-  <button type="button" {...p} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-canary-strong/40 bg-white/80 px-2.5 text-[13px] font-semibold text-canary-ink shadow-sm hover:bg-white" />
+  <button type="button" {...p} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-canary-strong/40 bg-surface/80 px-2.5 text-[13px] font-semibold text-canary-ink shadow-sm hover:bg-surface" />
 );
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

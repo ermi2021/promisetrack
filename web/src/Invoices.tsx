@@ -23,8 +23,8 @@ export function Invoices({ version }: { version: number }) {
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter invoices">
         {FILTERS.map(([name, test], n) => (
           <button key={name} type="button" aria-pressed={n === filter} onClick={() => setFilter(n)}
-            className={`flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors ${n === filter ? 'border-text bg-text text-white' : 'border-line bg-white text-soft hover:border-faint hover:text-text'}`}>
-            {name}<span className={`num rounded-full px-1.5 text-xs leading-5 ${n === filter ? 'bg-white/20' : 'bg-desk'}`}>{data.filter(test).length}</span>
+            className={`flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors ${n === filter ? 'border-text bg-text text-surface' : 'border-line bg-surface text-soft hover:border-faint hover:text-text'}`}>
+            {name}<span className={`num rounded-full px-1.5 text-xs leading-5 ${n === filter ? 'bg-surface/20' : 'bg-desk'}`}>{data.filter(test).length}</span>
           </button>
         ))}
       </div>
@@ -67,7 +67,7 @@ export function InvoicePage({ id, version, o, act, follow, busy }: Props) {
   const m = (n: number) => money(n, i.currency);
   return (
     <div>
-      <a href="#/invoices" className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-soft hover:bg-white hover:text-text"><Icon name="back" className="size-4" />All invoices</a>
+      <a href="#/invoices" className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-soft hover:bg-surface hover:text-text"><Icon name="back" className="size-4" />All invoices</a>
       <div className="mt-3 flex items-center gap-4">
         <Avatar name={i.client} size="lg" />
         <div className="min-w-0 flex-1">
@@ -114,7 +114,7 @@ export function InvoicePage({ id, version, o, act, follow, busy }: Props) {
                   <li key={x.id} className={`flex ${incoming ? 'justify-start' : 'justify-end'}`}>
                     <div className={`w-full max-w-[92%] sm:max-w-[85%] ${incoming ? '' : 'text-left'}`}>
                       <p className={`mb-1 px-1 text-xs text-faint ${incoming ? '' : 'text-right'}`}><span className="font-semibold text-soft">{incoming ? i.contact : o.agency}</span> · {day(x.on_date)}</p>
-                      <div className={`rounded-2xl px-4 py-3 ${incoming ? 'rounded-tl-md border border-line bg-white' : 'rounded-tr-md bg-carbon-tint/70 text-text'}`}>
+                      <div className={`rounded-2xl px-4 py-3 ${incoming ? 'rounded-tl-md border border-line bg-surface' : 'rounded-tr-md bg-carbon-tint/70 text-text'}`}>
                         {incoming ? <Evidence body={x.body} analysis={x.analysis} /> : <p className="whitespace-pre-wrap text-[14px] text-text/80 [overflow-wrap:anywhere]">{x.body}</p>}
                       </div>
                       {incoming && <p className="mt-1 flex items-center gap-1 px-1 text-xs text-faint"><Icon name="spark" className="size-3" />{x.processed ? readerName(x.read_by) : 'Waiting to be read'}</p>}
@@ -204,7 +204,7 @@ function DemoReply({ i, act, follow, busy }: { i: InvoiceDetail } & Pick<Props, 
       <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
         {SAMPLES.map(([name, text]) => (
           <button key={name} type="button" onClick={() => setBody(text)} aria-pressed={body === text}
-            className={`h-8 shrink-0 rounded-full border px-3 text-sm font-medium transition-colors ${body === text ? 'border-carbon bg-carbon-tint text-carbon' : 'border-line bg-white text-soft hover:border-faint hover:text-text'}`}>{name}</button>
+            className={`h-8 shrink-0 rounded-full border px-3 text-sm font-medium transition-colors ${body === text ? 'border-carbon bg-carbon-tint text-carbon' : 'border-line bg-surface text-soft hover:border-faint hover:text-text'}`}>{name}</button>
         ))}
       </div>
       <label className="sr-only" htmlFor="reply">The client's reply</label>
