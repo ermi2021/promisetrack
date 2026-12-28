@@ -1,0 +1,4 @@
+invoice,client,contact,email,currency,issued,due,item,amount
+TEST-001,Test Client,Sam Tester,change-me@example.com,USD,2026-11-20,2026-12-20,Brand guidelines,2600
+TEST-001,Test Client,Sam Tester,change-me@example.com,USD,2026-11-20,2026-12-20,Homepage illustration set,1000
+TEST-001,Test Client,Sam Tester,change-me@example.com,USD,2026-11-20,2026-12-20,Launch campaign assets,1200
