@@ -18,7 +18,10 @@ export function hashPassword(password: string) {
   return `${salt}:${scryptSync(password, salt, 64).toString('hex')}`;
 }
 export function passwordMatches(password: string, stored = process.env.OWNER_PASSWORD_HASH ?? '') {
-  const [salt, hash] = stored.split(':');
+  // Forgive the usual paste mistakes in a hosting dashboard: surrounding spaces or line breaks,
+  // quotes, and the whole `OWNER_PASSWORD_HASH=...` line pasted as the value.
+  const clean = stored.trim().replace(/^OWNER_PASSWORD_HASH=/, '').replace(/^(["'])(.*)\1$/, '$2').trim();
+  const [salt, hash] = clean.split(':');
   return Boolean(salt && hash) && same(scryptSync(password, salt, 64).toString('hex'), hash);
 }
 

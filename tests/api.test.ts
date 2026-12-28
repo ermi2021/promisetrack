@@ -46,3 +46,13 @@ it('limits password guesses', async () => {
   expect(codes).toContain(401);
   expect(codes.at(-1)).toBe(429);
 });
+
+it('accepts an owner password hash pasted with the usual mistakes', async () => {
+  const { passwordMatches } = await import('../server/auth.ts');
+  const hash = hashPassword('a long test password');
+  for (const stored of [hash, ` ${hash}\n`, `OWNER_PASSWORD_HASH=${hash}`, `"${hash}"`, `OWNER_PASSWORD_HASH=${hash}\r\n`]) {
+    expect(passwordMatches('a long test password', stored)).toBe(true);
+  }
+  expect(passwordMatches('wrong password!!', hash)).toBe(false);
+  expect(passwordMatches('a long test password', hash.slice(0, -4))).toBe(false); // a truncated paste still fails
+});
