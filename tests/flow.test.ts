@@ -13,7 +13,7 @@ import { addDays } from '../server/dates.ts';
 let db: Db, w: Workspace, n = 0;
 const quiet = async () => {};
 const run = () => runAgent(db, w.id, 'daily', quiet);
-const find = async (client: string): Promise<Invoice> => (await loadInvoices(db.q, w)).find((i) => i.client === client)!;
+const find = async (client: string): Promise<Invoice> => (await loadInvoices(db.q, w)).filter((i) => i.client === client && i.number > 'INV-1028').sort((a, b) => a.number.localeCompare(b.number))[0];
 const actions = (inv: Invoice, state?: string) => db.q('select * from actions where invoice_id = $1 and ($2::text is null or state = $2) order by id', [inv.id, state ?? null]);
 const advance = async (days: number) => { await db.q('update workspaces set demo_date = $2 where id = $1', [w.id, addDays(today(w), days)]); w = await getWorkspace(db.q, w.id); };
 const reply = async (inv: Invoice, body: string) => { await addIncoming(db.q, w, inv, { subject: 'Re: invoice', body }); await runAgent(db, w.id, 'replies', quiet); };
@@ -139,6 +139,26 @@ describe('replies and payments', () => {
     const [draft] = await actions(inv, 'pending');
     await rejectAction(db, w, draft.id);
     expect((await find('Osei Ceramics')).hold).toBeNull();
+  });
+});
+
+describe('reminders written by Gemini', () => {
+  it('uses good wording, and the plain version when an amount is wrong', async () => {
+    process.env.GEMINI_API_KEY = 'test';
+    const real = globalThis.fetch;
+    const calls: string[] = [];
+    globalThis.fetch = (async (url: string, init: any) => {
+      calls.push(url);
+      const briefs = JSON.parse(JSON.parse(init.body).contents[0].parts[0].text);
+      const emails = briefs.map((b: any) => ({ id: b.id, subject: 'A quick note', body: `GEMINI ${b.contact.startsWith('Maya') ? b.example.replace('$4,800', '$48') : b.example}` }));
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ emails }) }] } }] }));
+    }) as any;
+    try { await run(); } finally { globalThis.fetch = real; delete process.env.GEMINI_API_KEY; }
+    expect(calls).toHaveLength(1); // one call for every reminder in the run
+    expect((await actions(await find('Tidewater Clinics'))).at(-1)).toMatchObject({ drafted_by: 'gemini', state: 'sent' });
+    const [maya] = await actions(await find('Larkspur Outdoor'));
+    expect(maya).toMatchObject({ drafted_by: 'template', state: 'sent' });
+    expect(maya.body).toContain('$4,800');
   });
 });
 

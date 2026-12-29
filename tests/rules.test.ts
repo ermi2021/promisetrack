@@ -4,12 +4,12 @@ import { decide, isMissed, maySendAlone, stageFor, type InvoiceFacts } from '../
 
 const TODAY = '2027-01-12'; // a Tuesday
 const invoice = (over: Partial<InvoiceFacts> = {}): InvoiceFacts => ({
-  due_on: '2027-01-07', collectible: 100_00, hold: null, promises: [], lastContact: null, waitingDraft: false, usedStages: [], usedFollowups: [], ...over,
+  due_on: '2027-01-07', collectible: 100_00, hold: null, promises: [], lastContact: null, waitingDraft: false, usedStages: [], usedFollowups: [], offeredOn: null, group: 'mixed', ...over,
 });
 const promise = (due_on: string, over = {}) => ({ id: 1, amount_cents: 50_00, paid_cents: 0, due_on, state: 'active', ...over });
 
 describe('reminder stages', () => {
-  it.each([[0, null], [1, 'friendly'], [7, 'friendly'], [8, 'firm'], [21, 'firm'], [22, 'final']])('%i days overdue is %s', (d, s) => expect(stageFor(d)).toBe(s));
+  it.each([[-8, null], [-7, 'checkin'], [0, 'checkin'], [1, 'friendly'], [7, 'friendly'], [8, 'firm'], [21, 'firm'], [22, 'final']])('%i days overdue is %s', (d, s) => expect(stageFor(d)).toBe(s));
 });
 
 describe('grace period', () => {
