@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { addDays, day, money, weekday } from './api.ts';
 import type { Overview, Totals } from './types.ts';
 import { ActivityList, Button, buttonLook, Icon, TONES } from './ui.tsx';
@@ -8,7 +9,7 @@ export function Dashboard({ o, run, busy }: { o: Overview; run: () => void; busy
       <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-carbon-tint text-carbon"><Icon name="invoices" className="size-6" /></span>
       <h1 className="mt-4 text-2xl sm:text-3xl">Add your invoices to begin</h1>
       <p className="mt-2 text-soft">Import a CSV file and PromiseTrack will check every invoice each day.</p>
-      <a href="#/settings" className={`${buttonLook()} mt-6`}>Import invoices</a>
+      <a href="#/invoices" className={`${buttonLook()} mt-6`}>Import invoices</a>
     </div>
   );
   return (
@@ -34,8 +35,16 @@ export function Dashboard({ o, run, busy }: { o: Overview; run: () => void; busy
             </div>
             <Button className="mt-4 w-full" onClick={run} disabled={busy}><Icon name="play" className="size-4" />Run daily check</Button>
           </section>
+          <section className="sheet p-5 sm:col-span-2 lg:col-span-1">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-desk text-soft"><Icon name="check" /></span>
+              <div className="min-w-0"><h2 className="text-lg leading-tight">{o.drafts.total ? `${Math.round((o.drafts.unchanged / o.drafts.total) * 100)}% approved unchanged` : 'Draft quality'}</h2>
+                <p className="mt-1 text-sm text-soft">{o.drafts.total ? `You sent ${o.drafts.unchanged} of ${o.drafts.total} drafts without editing them.` : 'As you review drafts, this shows how often they need no changes.'}</p></div>
+            </div>
+          </section>
         </aside>
         <div className="min-w-0 space-y-5 sm:space-y-6">
+          {o.forecast && <Cash f={o.forecast} kind={o.kind} />}
           <Calendar o={o} />
           <section className="sheet p-5 sm:p-6">
             <h2 className="mb-3 text-lg">What the agent did</h2>
@@ -44,6 +53,36 @@ export function Dashboard({ o, run, busy }: { o: Overview; run: () => void; busy
         </div>
       </div>
     </div>
+  );
+}
+
+// Eight weeks of expected cash. The bar is the expected amount and the line is the likely range.
+function Cash({ f, kind }: { f: NonNullable<Overview['forecast']>; kind: Overview['kind'] }) {
+  const [on, setOn] = useState<number | null>(null);
+  const top = Math.max(...f.weeks.map((w) => w.high), 1), m = (n: number) => money(Math.round(n / 100) * 100, f.currency);
+  const total = f.weeks.reduce((n, w) => n + w.expected, 0), shown = on === null ? null : f.weeks[on];
+  const label = (d: string) => day(d).split(' ').slice(1).join(' ');
+  return (
+    <section className="sheet p-5 sm:p-6">
+      <h2 className="text-lg">Cash forecast</h2>
+      <p className="text-sm text-soft" aria-live="polite">{shown
+        ? <>Week of {label(shown.from)}: <span className="num font-semibold text-text">{m(shown.expected)}</span> expected, likely between {m(shown.low)} and {m(shown.high)}</>
+        : <><span className="num font-semibold text-text">{m(total)}</span> expected in the next 8 weeks, from promises and how each client usually pays</>}</p>
+      <ol className="mt-5 grid h-44 grid-cols-8 gap-1.5 sm:gap-3" onMouseLeave={() => setOn(null)}>
+        {f.weeks.map((w, n) => (
+          <li key={w.from} className="flex min-w-0 flex-col">
+            <button type="button" className="group relative flex-1 cursor-default rounded-lg" onMouseEnter={() => setOn(n)} onFocus={() => setOn(n)} onBlur={() => setOn(null)} onClick={() => setOn(n)}
+              aria-label={`Week of ${label(w.from)}: ${m(w.expected)} expected, between ${m(w.low)} and ${m(w.high)}`}>
+              <span className={`absolute inset-x-0 bottom-0 rounded-t-md border-b-2 border-carbon transition-colors ${on === n ? 'bg-carbon' : 'bg-carbon/45'}`} style={{ height: `${(w.expected / top) * 100}%` }} />
+              {w.high > w.low && <span className="absolute left-1/2 w-2.5 -translate-x-1/2 border-y-2 border-text" style={{ bottom: `${(w.low / top) * 100}%`, height: `${((w.high - w.low) / top) * 100}%` }}><span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-text" /></span>}
+            </button>
+            <span className={`mt-1.5 truncate text-center text-[11px] ${on === n ? 'font-semibold text-text' : 'text-faint'}`}>{label(w.from)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-soft"><span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-carbon/45" />Expected</span><span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-0.5 bg-text" />Likely range</span></p>
+      {f.test && <p className="mt-3 border-t border-line pt-3 text-sm text-soft">Tested on {f.test.invoices} past {kind === 'demo' ? 'sample ' : ''}invoices: off by {f.test.daysOff} days on average. Assuming everyone pays on the due date is off by {f.test.simpleDaysOff}.</p>}
+    </section>
   );
 }
 

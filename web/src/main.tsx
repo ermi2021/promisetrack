@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import { api, day, useData, useJob, useRoute } from './api.ts';
 import { Approvals } from './Approvals.tsx';
+import { Clients } from './Clients.tsx';
 import { Dashboard } from './Dashboard.tsx';
 import { InvoicePage, Invoices } from './Invoices.tsx';
+import { Payments } from './Payments.tsx';
 import { Settings } from './Settings.tsx';
 import { useTheme } from './theme.ts';
 import type { Overview } from './types.ts';
@@ -50,7 +52,7 @@ function Welcome({ ownerLogin, done }: { ownerLogin: boolean; done: () => Promis
           <div className="animate-rise">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-carbon/15 bg-surface/70 px-3 py-1 text-sm font-medium text-carbon shadow-sm backdrop-blur"><Icon name="spark" className="size-4" />AI accounts receivable agent</span>
             <h1 className="mt-5 text-[2.5rem] leading-[1.04] sm:text-6xl">Reminder tools send emails. <span className="text-carbon">This agent handles the replies.</span></h1>
-            <p className="mt-5 max-w-[46ch] text-lg text-soft">PromiseTrack chases overdue invoices for agencies, records what clients promise, and follows up when the money does not arrive.</p>
+            <p className="mt-5 max-w-[46ch] text-lg text-soft">PromiseTrack helps agencies get paid. It prevents late payments, negotiates plans, settles disputes with evidence, and matches the money when it arrives.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button kind="main" size="lg" className="w-full sm:w-auto" disabled={busy} onClick={() => go('/demo', {})}>Open the demo<Icon name="arrow" className="size-4" /></Button>
               <p className="text-sm text-soft sm:max-w-[22ch]">Made-up clients, your own private copy, no real emails.</p>
@@ -76,7 +78,7 @@ function Welcome({ ownerLogin, done }: { ownerLogin: boolean; done: () => Promis
             <div className="ml-5 border-l-2 border-dashed border-line py-2 pl-5 text-sm font-medium text-soft sm:ml-8"><span className="inline-flex items-center gap-1.5"><Icon name="spark" className="size-4 text-carbon" />The agent reads it</span></div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl bg-canary p-5 text-canary-ink shadow-card"><Icon name="calendar" /><p className="mt-3 text-lg font-semibold">$2,400 expected Friday</p><p className="mt-1 text-sm">Reminders wait. If it does not arrive, the agent follows up.</p></div>
-              <div className="rounded-2xl bg-pink p-5 text-pink-ink shadow-card"><Icon name="alert" /><p className="mt-3 text-lg font-semibold">$1,000 paused</p><p className="mt-1 text-sm">It stops chasing the disputed line and drafts a reply for you.</p></div>
+              <div className="rounded-2xl bg-pink p-5 text-pink-ink shadow-card"><Icon name="alert" /><p className="mt-3 text-lg font-semibold">$1,000 paused</p><p className="mt-1 text-sm">It searches the contract for proof and drafts an answer for you.</p></div>
             </div>
           </div>
         </div>
@@ -85,7 +87,7 @@ function Welcome({ ownerLogin, done }: { ownerLogin: boolean; done: () => Promis
   );
 }
 
-const TABS: [string, string, IconName][] = [['/', 'Dashboard', 'home'], ['/invoices', 'Invoices', 'invoices'], ['/approvals', 'Approvals', 'inbox'], ['/settings', 'Settings', 'settings']];
+const TABS: [string, string, IconName][] = [['/', 'Dashboard', 'home'], ['/invoices', 'Invoices', 'invoices'], ['/approvals', 'Approvals', 'inbox'], ['/payments', 'Payments', 'bank'], ['/clients', 'Clients', 'users']];
 
 function Workspace({ signOut }: { signOut: () => Promise<void> }) {
   const route = useRoute();
@@ -121,22 +123,23 @@ function Workspace({ signOut }: { signOut: () => Promise<void> }) {
   const badge = (n: number, extra = '') => n > 0 && <span className={`num grid min-w-5 place-items-center rounded-full bg-carbon px-1.5 text-[11px] leading-5 font-bold text-white ${extra}`}>{n}</span>;
 
   return (
-    <div className="min-h-dvh pb-28 sm:pb-16">
+    <div className="min-h-dvh pb-28 lg:pb-16">
       <header className="sticky top-0 z-30 border-b border-line/80 bg-surface/85 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:h-16 sm:px-6">
           <a href="#/" aria-label="PromiseTrack dashboard"><Logo /></a>
-          <nav className="hidden items-center gap-1 sm:flex" aria-label="Main">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
             {TABS.map(([to, name]) => (
               <a key={to} href={`#${to}`} aria-current={isOn(to) ? 'page' : undefined}
-                className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 font-medium transition-colors ${isOn(to) ? 'bg-carbon-tint text-carbon' : 'text-soft hover:bg-desk hover:text-text'}`}>
-                {name}{to === '/approvals' && badge(o.waiting)}
+                className={`flex items-center gap-2 rounded-full px-3 py-1.5 font-medium xl:px-3.5 transition-colors ${isOn(to) ? 'bg-carbon-tint text-carbon' : 'text-soft hover:bg-desk hover:text-text'}`}>
+                {name}{to === '/approvals' && badge(o.waiting)}{to === '/payments' && badge(o.bankWaiting)}
               </a>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <span className="hidden max-w-48 truncate text-sm text-soft lg:inline">{o.agency}</span>
+            <span className="hidden max-w-48 truncate text-sm text-soft xl:inline">{o.agency}</span>
             <ThemeButton />
-            <Button kind="quiet" size="sm" onClick={leave}><Icon name="logout" className="size-4" />{o.kind === 'demo' ? 'Leave demo' : 'Sign out'}</Button>
+            <a href="#/settings" aria-label="Settings" title="Settings" aria-current={isOn('/settings') ? 'page' : undefined} className={`grid size-9 shrink-0 place-items-center rounded-full transition-colors ${isOn('/settings') ? 'bg-carbon-tint text-carbon' : 'text-soft hover:bg-desk hover:text-text'}`}><Icon name="settings" className="size-[18px]" /></a>
+            <Button kind="quiet" size="sm" className="px-2! lg:px-3!" aria-label={o.kind === 'demo' ? 'Leave demo' : 'Sign out'} title={o.kind === 'demo' ? 'Leave demo' : 'Sign out'} onClick={leave}><Icon name="logout" className="size-4" /><span className="hidden xl:inline">{o.kind === 'demo' ? 'Leave demo' : 'Sign out'}</span></Button>
           </div>
         </div>
         {o.kind === 'demo' && (
@@ -153,25 +156,27 @@ function Workspace({ signOut }: { signOut: () => Promise<void> }) {
 
       <main key={path} className="mx-auto max-w-6xl animate-rise px-4 py-5 sm:px-6 sm:py-8">
         {invoice ? <InvoicePage key={invoice[1]} id={Number(invoice[1])} version={version} o={o} act={act} follow={follow} busy={busy} />
-          : path === '/invoices' ? <Invoices version={version} />
+          : path === '/invoices' ? <Invoices version={version} act={act} busy={busy} />
           : path === '/approvals' ? <Approvals version={version} act={act} busy={busy} />
-          : path === '/settings' ? <Settings o={o} act={act} busy={busy} route={route} />
+          : path === '/settings' ? <Settings o={o} act={act} busy={busy} route={route} version={version} />
+          : path === '/payments' ? <Payments version={version} o={o} act={act} busy={busy} />
+          : path === '/clients' ? <Clients version={version} act={act} busy={busy} />
           : <Dashboard o={o} run={() => start('/jobs')} busy={busy} />}
       </main>
 
       {/* Phone navigation sits under the thumb. */}
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/90 backdrop-blur-xl sm:hidden" aria-label="Main">
-        <div className="grid grid-cols-4">
+      <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/90 backdrop-blur-xl lg:hidden" aria-label="Main">
+        <div className="grid grid-cols-5">
           {TABS.map(([to, name, icon]) => (
             <a key={to} href={`#${to}`} aria-current={isOn(to) ? 'page' : undefined} className={`relative flex flex-col items-center gap-0.5 pt-2.5 pb-2 text-[11px] font-semibold ${isOn(to) ? 'text-carbon' : 'text-faint'}`}>
-              <span className="relative"><Icon name={icon} className="size-6" />{to === '/approvals' && badge(o.waiting, 'absolute -top-1.5 -right-2.5 ring-2 ring-surface')}</span>
+              <span className="relative"><Icon name={icon} className="size-6" />{to === '/approvals' && badge(o.waiting, 'absolute -top-1.5 -right-2.5 ring-2 ring-surface')}{to === '/payments' && badge(o.bankWaiting, 'absolute -top-1.5 -right-2.5 ring-2 ring-surface')}</span>
               {name}
             </a>
           ))}
         </div>
       </nav>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 sm:bottom-6" role="status" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 lg:bottom-6" role="status" aria-live="polite">
         {(job || message) && (
           <div className={`pointer-events-auto flex w-full max-w-xl animate-rise items-center gap-3 rounded-2xl px-4 py-3 font-medium shadow-float sm:w-auto ${!job && message?.bad ? 'bg-pink text-pink-ink' : 'bg-text text-surface'}`}>
             {job ? <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-surface/30 border-t-surface" /> : <Icon name={message?.bad ? 'alert' : 'check'} className="size-4" />}

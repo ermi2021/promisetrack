@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import type { Activity, Invoice } from './types.ts';
+import type { Activity, Finding, Instalment, Invoice, Step, Trace } from './types.ts';
 import { day, money } from './api.ts';
 
 // --- Icons: a small hand-drawn set, 24px grid, stroke follows the text colour ---
@@ -25,6 +25,11 @@ const PATHS = {
   upload: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12',
   alert: 'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
   x: 'M18 6 6 18M6 6l12 12',
+  bank: 'M3 10 12 4l9 6M4 10h16M6 10v8M10 10v8M14 10v8M18 10v8M3 20h18',
+  users: 'M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9.500 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.900M16 3.100a4 4 0 0 1 0 7.800',
+  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.300-4.300',
+  file: 'M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 2v5h5M9 13h6M9 17h4',
+  chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
   monitor: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 21h8M12 17v4',
@@ -65,6 +70,15 @@ export const PageTitle = ({ title, sub, children }: { title: ReactNode; sub?: Re
   </div>
 );
 
+export const FileDrop = ({ label, hint, accept, disabled, onFile }: { label: string; hint: ReactNode; accept: string; disabled: boolean; onFile: (file: File) => void }) => (
+  <label className="mt-4 flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-line px-4 py-6 text-center transition-colors focus-within:border-carbon hover:border-carbon hover:bg-carbon-tint/30">
+    <Icon name="upload" className="size-6 text-carbon" />
+    <span className="font-semibold text-carbon">{label}</span>
+    <span className="text-sm text-soft" role="status">{hint}</span>
+    <input type="file" accept={accept} disabled={disabled} className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; if (file) onFile(file); e.target.value = ''; }} />
+  </label>
+);
+
 const initialsOf = (name: string) => name.replace(/&/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 export const Avatar = ({ name, size = 'md' }: { name: string; size?: 'md' | 'lg' }) => (
   <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-carbon-tint font-semibold text-carbon ${size === 'lg' ? 'size-14 text-lg' : 'size-10 text-sm'}`}>{initialsOf(name)}</span>
@@ -82,9 +96,11 @@ export function statusOf(i: Invoice): { text: string; tone: Tone } {
   const active = i.promises.find((p) => p.state === 'active');
   if (i.balance === 0) return { text: 'Paid', tone: 'paid' };
   if (i.hold === 'claimed_paid') return { text: 'Says it is paid', tone: 'dispute' };
+  if (i.hold === 'owner') return { text: 'Yours to handle', tone: 'dispute' };
   if (i.hold === 'review') return { text: 'Reply needs you', tone: 'dispute' };
   if (i.collectible === 0) return { text: 'Disputed', tone: 'dispute' };
   if (active) return { text: `Promised ${day(active.due_on)}`, tone: 'promise' };
+  if (i.plans.some((p) => p.state === 'offered')) return { text: 'Plan offered', tone: 'promise' };
   if (i.promises.some((p) => p.state === 'missed')) return { text: 'Missed a promise', tone: 'overdue' };
   if (i.daysOverdue > 0) return { text: `${i.daysOverdue} day${i.daysOverdue === 1 ? '' : 's'} overdue`, tone: 'overdue' };
   return { text: `Due ${day(i.due_on)}`, tone: 'due' };
@@ -110,6 +126,8 @@ export function Evidence({ body, analysis }: { body: string; analysis: any }) {
   for (const p of analysis?.promises ?? []) add(p.quote, 'bg-canary', 'Promise');
   for (const d of analysis?.disputes ?? []) add(d.quote, 'bg-pink', 'Dispute');
   if (analysis?.already_paid?.claimed) add(analysis.already_paid.quote, 'bg-pink', 'Says it is paid');
+  if (analysis?.more_time?.asked) add(analysis.more_time.quote, 'bg-carbon-tint', 'Needs time');
+  if (analysis?.accepts_offer?.accepted) add(analysis.accepts_offer.quote, 'bg-ok-tint', 'Accepts the plan');
   for (const q of analysis?.questions ?? []) add(q.quote, 'bg-later/60', 'Question');
   marks.sort((a, b) => a.from - b.from);
   const out: ReactNode[] = [];
@@ -169,4 +187,47 @@ export function ActivityList({ items, showClient = false }: { items: Activity[];
     </div>
   );
 }
+export const Schedule = ({ list, currency }: { list: Instalment[]; currency: string }) => (
+  <ol className="grid gap-2 sm:grid-cols-3">
+    {list.map((p, n) => (
+      <li key={n} className="rounded-xl bg-canary px-3.5 py-2.5 text-canary-ink"><span className="block text-xs font-semibold">{day(p.due_on)}</span><span className="num font-semibold">{money(p.amount_cents, currency)}</span></li>
+    ))}
+  </ol>
+);
+
+export const ADVICE = { keep: 'Keep the charge', credit: 'Remove the charge', ask: 'Ask the client' } as const;
+export const Proof = ({ f }: { f: Finding }) => (
+  <>
+    <p className="flex items-start gap-2 text-sm"><Icon name="search" className="mt-0.5 size-4 text-faint" /><span><span className="font-semibold">{f.advice === 'ask' ? 'No clear evidence.' : `Advice: ${ADVICE[f.advice].toLowerCase()}.`}</span> {f.reason}.</span></p>
+    {f.quotes.map((q, n) => (
+      <figure key={n} className="mt-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-text">
+        <blockquote className="text-sm [overflow-wrap:anywhere]">“{q.quote}”</blockquote>
+        <figcaption className="mt-1 flex items-center gap-1.5 text-xs font-medium text-soft"><Icon name="file" className="size-3.5" />{q.source}</figcaption>
+      </figure>
+    ))}
+  </>
+);
+
+const STEP: Record<Step['kind'], IconName> = { read: 'mail', ai: 'spark', evidence: 'search', check: 'check', result: 'arrow' };
+// Every decision, step by step. The newest one starts open.
+export const Traces = ({ list }: { list: Trace[] }) => (
+  <div className="divide-y divide-line">
+    {list.map((t, n) => (
+      <details key={t.id} open={n === 0} className="group py-3 first:pt-0 last:pb-0">
+        <summary className="flex cursor-pointer list-none items-start gap-3 rounded-lg [&::-webkit-details-marker]:hidden">
+          <Icon name="chevron" className="mt-1 size-4 text-faint transition-transform group-open:rotate-90" />
+          <span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{t.outcome}</span><span className="text-sm text-soft">{t.title} · {day(t.on_date)}</span></span>
+        </summary>
+        <ol className="mt-3 ml-7 space-y-2">
+          {t.steps.map((s, k) => (
+            <li key={k} className="flex items-start gap-2.5 text-sm">
+              <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full ${s.kind === 'check' ? (s.ok ? 'bg-ok-tint text-ok' : 'bg-pink text-pink-ink') : 'bg-carbon-tint text-carbon'}`}><Icon name={s.kind === 'check' && !s.ok ? 'x' : STEP[s.kind]} className="size-3" /></span>
+              <span className={`min-w-0 [overflow-wrap:anywhere] ${s.kind === 'result' ? 'font-medium' : 'text-soft'}`}>{s.kind === 'check' && !s.ok && <span className="sr-only">Stopped here: </span>}{s.text}</span>
+            </li>
+          ))}
+        </ol>
+      </details>
+    ))}
+  </div>
+);
 export { money };
