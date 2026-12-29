@@ -33,6 +33,11 @@ export const plain = (s: string) =>
   s.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim();
 const MAX_DAYS_AHEAD = 90;
 
+// "Maybe Friday" is not a promise, whatever the model says. Looks at the whole sentence around the quote.
+const NOT_CERTAIN = /\b(maybe|perhaps|possibly|probably|might|may be able|hopefully|hope to|try to|depends|depending|unless|if (we|our|my|the|they))\b/;
+const isUncertain = (quote: string, text: string) =>
+  text.split(/(?<=[.!?])\s+/).some((s) => (s.includes(plain(quote)) || plain(quote).includes(s)) && NOT_CERTAIN.test(s));
+
 export function check(a: Analysis, email: string, facts: Facts): { reading: Reading; problems: string[] } {
   const problems: string[] = [];
   if (a.unclear) problems.push(a.unclear_reason || 'The reply is unclear');
@@ -57,6 +62,7 @@ export function check(a: Analysis, email: string, facts: Facts): { reading: Read
       : p.amount_kind === 'fraction' ? Math.round(facts.balance * p.amount)
       : facts.balance - disputed - promised;
     promised += cents;
+    if (isUncertain(p.quote, text)) problems.push('The client is not certain about paying');
     if (!(cents > 0)) problems.push('The promised amount is not valid');
     if (!isDate(p.date)) problems.push('The promised date is not valid');
     else if (p.date <= facts.today) problems.push('The promised date is not in the future');

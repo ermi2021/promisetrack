@@ -18,6 +18,10 @@ describe('checking the AI', () => {
     const r = check({ ...base, promises: [p({ amount_kind: 'full_balance', amount: 0 })], disputes: [{ quote: 'half', item_numbers: [2], reason: '' }] }, 'pay half Friday', facts);
     expect(r.reading.promises[0].amount_cents).toBe(3800_00);
   });
+  it.each(['Maybe we could do Friday, depends on our client.', 'Hopefully we can do Friday.', 'If our client pays us, we could do Friday.'])('does not treat "%s" as a promise', (email) =>
+    expect(problems({ promises: [p({ quote: 'do Friday' })] }, email)).toContain('The client is not certain about paying'));
+  it('is not confused by "maybe" in another sentence', () =>
+    expect(problems({ promises: [p()] }, "Maybe you missed my last email. We'll pay half Friday.")).toEqual([]));
   it('accepts curly quotes', () => expect(problems({ promises: [p({ quote: "We'll pay half" })] }, 'We\u2019ll pay half Friday')).toEqual([]));
   it('rejects invented evidence', () => expect(problems({ promises: [p({ quote: 'pay everything' })] })[0]).toMatch(/not in the email/));
   it('rejects past dates', () => expect(problems({ promises: [p({ date: '2027-01-08' })] })[0]).toMatch(/not in the future/));

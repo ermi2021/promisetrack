@@ -71,17 +71,17 @@ Gemini reads, weighs evidence and writes. Fixed code decides.
 ```bash
 npm test          # rules, plans, matching, forecast, safety, the full story, API
 npm run typecheck
-npm run eval      # accuracy on 40 labelled client replies
+npm run eval      # accuracy on 60 labelled client replies
 ```
 
-Accuracy on `tests/replies.json`:
+| Reader | Replies used while building | New replies | Unsafe actions |
+| --- | --- | --- | --- |
+| Gemini 3.5 Flash-Lite | 40 of 40 | 20 of 20 | 0 |
+| Keyword backup reader | 30 of 40 | 11 of 20 | 0 |
 
-| Reader | Correct | Acted on something the client did not say |
-| --- | --- | --- |
-| Gemini | Not measured yet: add a key and run `npm run eval` | |
-| Keyword backup reader | 30 of 40 | 0 |
+An unsafe action means acting on something the client did not say. The first set was used to improve the prompt. The second was not, so it is the fairer score.
 
-The set is small and was written for this project, so treat it as a check, not proof. The forecast is also tested against past invoices, and the result is shown under the chart. In the demo those invoices are made up.
+Both sets are small and were written for this project, so treat it as a check, not proof. The forecast is also tested against past invoices, and the result is shown under the chart. In the demo those invoices are made up.
 
 ## Set up the real thing
 
@@ -101,6 +101,11 @@ Copy `.env.example` to `.env`. Never commit `.env`.
 3. In the GitHub repository, add the secrets `APP_URL` and `CRON_SECRET` (copy the second from Render). The daily check then runs every morning.
 
 An older database upgrades itself the next time the server starts.
+
+## More documentation
+
+- [Technical guide](docs/technical-guide.md): how the parts fit together, where to start reading, and the design decisions
+- Solution design: the approved document, sent with this submission
 
 ## Known limits
 
