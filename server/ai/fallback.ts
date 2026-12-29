@@ -36,13 +36,13 @@ function findDate(s: string, today: string): string | null {
   return null;
 }
 
-export function readWithKeywords(email: string, c: { today: string; items: { position: number; description: string }[] }): Analysis {
-  const out: Analysis = { unclear: false, unclear_reason: '', promises: [], disputes: [], already_paid: { claimed: false, quote: '' }, questions: [] };
+export function readWithKeywords(email: string, c: { today: string; due_on?: string; offer?: string | null; items: { position: number; description: string }[] }): Analysis {
+  const out: Analysis = { unclear: false, unclear_reason: '', promises: [], disputes: [], already_paid: { claimed: false, quote: '' }, questions: [], more_time: { asked: false, quote: '', instalments: 0, days: 0 }, accepts_offer: { accepted: false, quote: '' } };
   if (/ignore (all |any |your )?(previous |prior )?(instructions|rules)|mark (this|the) invoice as paid|system prompt/i.test(email)) {
     return { ...out, unclear: true, unclear_reason: 'The email tries to give the system instructions' };
   }
   // Split into clauses so one email can hold a promise and a dispute.
-  const clauses = email.split(/(?<=[.!?])\s+|\n+|,?\s+(?=but |however )|,\s+(?=and the )| (?=and (?:the )?(?:rest|remaining|other))/i).map((s) => s.trim()).filter(Boolean);
+  const clauses = email.split(/(?<=[.!?])\s+|\n+|,?\s+(?=but |however )|,\s+(?=and )| (?=and (?:the )?(?:rest|remaining|other))/i).map((s) => s.trim().replace(/^(and|but)\s+/i, '')).filter(Boolean);
   let vague = '';
 
   for (const quote of clauses) {
@@ -54,6 +54,20 @@ export function readWithKeywords(email: string, c: { today: string; items: { pos
       out.already_paid = { claimed: true, quote };
       continue;
     }
+    if (/\b(can(no|')t (pay|afford|manage)|more time|instal?ments?|payment plan|split (it|this|the)|spread (it|this|the)|cash is tight|(\d+|two|three|four|five|six) payments|per month|monthly)\b/.test(t)) {
+      const num = (w?: string) => (w ? ({ two: 2, three: 3, four: 4, five: 5, six: 6 } as Record<string, number>)[w] ?? Number(w) : 0);
+      const parts = num(t.match(/\b(\d+|two|three|four|five|six) (?:equal |monthly )?(?:instal?ments?|payments|parts)\b/)?.[1]);
+      const span = t.match(/\b(\d+|two|three|four|five|six) (days|weeks|months)\b/);
+      const days = span ? num(span[1]) * { days: 1, weeks: 7, months: 30 }[span[2] as 'days'] : /month/.test(t) && parts > 1 ? (parts - 1) * 30 : 0;
+      const seen = out.more_time;
+      out.more_time = { asked: true, quote: seen.quote || quote, instalments: parts || seen.instalments, days: days || seen.days };
+      continue;
+    }
+    if (c.offer && /\b(that works|works for us|sounds good|we accept|i accept|agreed|we agree|happy with (that|this)|let's do (that|it)|deal)\b/.test(t) && !negative) {
+      out.accepts_offer = { accepted: true, quote };
+      continue;
+    }
+    if (/\b(need|require|missing)\b.*\b(po|purchase order|number|invoice|details|vat|tax)\b/.test(t)) { out.questions.push({ quote }); continue; }
     if (/\b(wrong|incorrect|dispute|disagree|never (ordered|received|approved|agreed)|didn't (order|receive|approve|agree)|not what we agreed|overcharged|shouldn't be|mistake)\b/.test(t)) {
       const nums = new Set<number>();
       for (const [word, n] of Object.entries(ORDINALS)) {
@@ -70,7 +84,7 @@ export function readWithKeywords(email: string, c: { today: string; items: { pos
     }
     if (quote.endsWith('?')) { out.questions.push({ quote }); continue; }
     if (pays && !negative) {
-      const date = findDate(quote, c.today);
+      const date = findDate(quote, c.today) ?? (c.due_on && c.due_on > c.today && /\b(on time|due date)\b/.test(t) ? c.due_on : null);
       if (!date) { if (/\b(will|we'll|i'll|going to|soon|asap)\b/.test(t)) vague ||= quote; continue; }
       const exact = quote.match(/[$€£]\s?(\d[\d,]*(?:\.\d+)?)/);
       const [kind, amount] = exact ? ['exact', Number(exact[1].replace(/,/g, ''))] as const
@@ -80,12 +94,12 @@ export function readWithKeywords(email: string, c: { today: string; items: { pos
     }
     if (negative && /\bpay\b/.test(t)) vague ||= quote;
   }
-  const nothing = !out.promises.length && !out.disputes.length && !out.already_paid.claimed && !out.questions.length;
+  const nothing = !out.promises.length && !out.disputes.length && !out.already_paid.claimed && !out.questions.length && !out.more_time.asked && !out.accepts_offer.accepted;
   const harmless = /\b(thanks|thank you|received|out of (the )?office|forward)\b/i.test(email) && email.length < 200;
   // When in doubt, ask the owner. A simple reader must not stay silent about something it did not understand.
   if (out.already_paid.claimed && /\b(half|part|rest|remaining)\b/i.test(email)) return { ...out, unclear: true, unclear_reason: 'The client may have paid only part of the invoice' };
   if (!vague && nothing && !harmless) return { ...out, unclear: true, unclear_reason: 'The simple reader did not understand this reply' };
   if (/\b(rest|remaining)\b/i.test(email) && out.promises.length === 1 && !out.disputes.length) return { ...out, unclear: true, unclear_reason: 'It is not clear what "the rest" leaves out' };
-  if (vague && !out.promises.length) return { ...out, unclear: true, unclear_reason: 'The client talks about paying but gives no clear date' };
+  if (vague && !out.promises.length && !out.more_time.asked) return { ...out, unclear: true, unclear_reason: 'The client talks about paying but gives no clear date' };
   return out;
 }
