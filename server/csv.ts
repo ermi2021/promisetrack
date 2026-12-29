@@ -46,3 +46,22 @@ export function readInvoices(text: string): ImportedInvoice[] {
   });
   return [...found.values()];
 }
+
+export const BANK_COLUMNS = ['date', 'amount', 'payer', 'reference'] as const;
+export function readBankStatement(text: string) {
+  const [head, ...rows] = parseCsv(text.replace(/^\ufeff/, ''));
+  const names = head?.map((h) => h.toLowerCase()) ?? [];
+  const missing = BANK_COLUMNS.filter((c) => !names.includes(c));
+  if (missing.length) throw new BadRequest(`The file needs these columns: ${missing.join(', ')}`);
+  if (!rows.length) throw new BadRequest('The file has no payments');
+  if (rows.length > 2000) throw new BadRequest('Import up to 2,000 payments at a time');
+  return rows.map((r, i) => {
+    const v = (c: string) => r[names.indexOf(c)] ?? '';
+    const bad = (why: string): never => { throw new BadRequest(`Row ${i + 2}: ${why}`); };
+    const amount = Number(v('amount').replace(/[$€£,\s]/g, '')), currency = (v('currency') || 'USD').toUpperCase();
+    if (!isDate(v('date'))) bad('the date must look like 2027-01-31');
+    if (!v('amount') || !Number.isFinite(amount) || Math.abs(amount) > 10_000_000) bad('the amount is not valid');
+    if (!/^[A-Z]{3}$/.test(currency)) bad('the currency is not valid');
+    return { booked_on: v('date'), amount_cents: Math.round(amount * 100), currency, payer: v('payer'), reference: v('reference'), id: v('id') };
+  });
+}

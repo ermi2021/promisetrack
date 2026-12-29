@@ -20,3 +20,6 @@ export const longDate = (d: string) =>
   new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(ms(d));
 
 export const todayIn = (timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
+
+// Plans never ask for money on a weekend. Moving back keeps them inside the time limit.
+export const weekdayOnOrBefore = (d: string) => (weekday(d) === 6 ? addDays(d, -1) : weekday(d) === 0 ? addDays(d, -2) : d);
