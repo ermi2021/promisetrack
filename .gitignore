@@ -3,3 +3,4 @@ dist
 .env
 .data
 docs/code-tour.md
+.DS_Store
