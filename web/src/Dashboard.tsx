@@ -91,7 +91,7 @@ function ToDo({ o }: { o: Overview }) {
 
 function lastCheck(o: Overview) {
   const r = o.lastRun;
-  if (!r) return 'Invoices are checked once a day.';
+  if (!r) return 'Invoices are checked automatically once a day.';
   if (r.state === 'failed') return `The last check stopped: ${r.error}`;
   if (!r.finished_at) return 'Checking your invoices now.';
   return `Last checked ${new Date(r.finished_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
