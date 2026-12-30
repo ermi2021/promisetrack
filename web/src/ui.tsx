@@ -64,10 +64,26 @@ export const Loading = ({ error }: { error?: string }) => (
 );
 
 export const PageTitle = ({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) => (
-  <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-    <div><h1 className="text-2xl sm:text-3xl">{title}</h1>{sub && <p className="mt-1 text-soft">{sub}</p>}</div>
-    {children}
+  <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div><h1 className="text-[1.75rem] leading-tight sm:text-4xl">{title}</h1>{sub && <p className="mt-1.5 text-soft sm:text-base">{sub}</p>}</div>
+    {children && <div className="flex flex-wrap gap-2">{children}</div>}
   </div>
+);
+
+// Details most people never need. They stay one tap away.
+export const Fold = ({ title, hint, children }: { title: string; hint: string; children: ReactNode }) => (
+  <details className="sheet group">
+    <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl px-5 py-4 hover:bg-desk/60 sm:px-6 [&::-webkit-details-marker]:hidden">
+      <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block text-sm text-soft">{hint}</span></span>
+      <Icon name="chevron" className="size-4 text-faint transition-transform group-open:rotate-90" />
+    </summary>
+    <div className="border-t border-line px-5 py-5 sm:px-6">{children}</div>
+  </details>
+);
+
+// A ready-made file is easier than a list of column names.
+export const Template = ({ name, rows }: { name: string; rows: string }) => (
+  <a className="font-semibold text-carbon hover:underline" download={name} href={`data:text/csv;charset=utf-8,${encodeURIComponent(rows)}`}>Download an example file</a>
 );
 
 export const FileDrop = ({ label, hint, accept, disabled, onFile }: { label: string; hint: ReactNode; accept: string; disabled: boolean; onFile: (file: File) => void }) => (
@@ -80,8 +96,11 @@ export const FileDrop = ({ label, hint, accept, disabled, onFile }: { label: str
 );
 
 const initialsOf = (name: string) => name.replace(/&/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
+// Each client keeps one colour, so a list is easy to scan.
+const FACES = ['bg-[#e3e6fd] text-[#2f319f]', 'bg-[#d8f0ea] text-[#0f5f52]', 'bg-[#fbe3d6] text-[#8f3b14]', 'bg-[#f3def3] text-[#7a2a7c]', 'bg-[#dcebfa] text-[#1b4f86]', 'bg-[#f5ebc6] text-[#695008]'];
+const face = (name: string) => FACES[[...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % FACES.length];
 export const Avatar = ({ name, size = 'md' }: { name: string; size?: 'md' | 'lg' }) => (
-  <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-carbon-tint font-semibold text-carbon ${size === 'lg' ? 'size-14 text-lg' : 'size-10 text-sm'}`}>{initialsOf(name)}</span>
+  <span aria-hidden className={`grid shrink-0 place-items-center rounded-full font-semibold ${face(name)} ${size === 'lg' ? 'size-14 text-lg' : 'size-10 text-sm'}`}>{initialsOf(name)}</span>
 );
 
 type Tone = 'paid' | 'dispute' | 'promise' | 'overdue' | 'due';
@@ -89,19 +108,19 @@ export const TONES: Record<Tone, { pill: string; dot: string }> = {
   paid: { pill: 'bg-ok-tint text-ok', dot: 'bg-ok' },
   dispute: { pill: 'bg-pink text-pink-ink', dot: 'bg-pink-strong' },
   promise: { pill: 'bg-canary text-canary-ink', dot: 'bg-canary-strong' },
-  overdue: { pill: 'bg-carbon-tint text-carbon', dot: 'bg-carbon' },
+  overdue: { pill: 'bg-ember text-ember-ink', dot: 'bg-ember-strong' },
   due: { pill: 'bg-desk text-soft', dot: 'bg-later' },
 };
 export function statusOf(i: Invoice): { text: string; tone: Tone } {
   const active = i.promises.find((p) => p.state === 'active');
   if (i.balance === 0) return { text: 'Paid', tone: 'paid' };
   if (i.hold === 'claimed_paid') return { text: 'Says it is paid', tone: 'dispute' };
-  if (i.hold === 'owner') return { text: 'Yours to handle', tone: 'dispute' };
-  if (i.hold === 'review') return { text: 'Reply needs you', tone: 'dispute' };
+  if (i.hold === 'owner') return { text: 'Needs a call', tone: 'dispute' };
+  if (i.hold === 'review') return { text: 'Needs your answer', tone: 'dispute' };
   if (i.collectible === 0) return { text: 'Disputed', tone: 'dispute' };
   if (active) return { text: `Promised ${day(active.due_on)}`, tone: 'promise' };
-  if (i.plans.some((p) => p.state === 'offered')) return { text: 'Plan offered', tone: 'promise' };
-  if (i.promises.some((p) => p.state === 'missed')) return { text: 'Missed a promise', tone: 'overdue' };
+  if (i.plans.some((p) => p.state === 'offered')) return { text: 'Waiting for an answer', tone: 'promise' };
+  if (i.promises.some((p) => p.state === 'missed')) return { text: 'Payment missed', tone: 'overdue' };
   if (i.daysOverdue > 0) return { text: `${i.daysOverdue} day${i.daysOverdue === 1 ? '' : 's'} overdue`, tone: 'overdue' };
   return { text: `Due ${day(i.due_on)}`, tone: 'due' };
 }
@@ -148,7 +167,6 @@ export function Evidence({ body, analysis }: { body: string; analysis: any }) {
     </>
   );
 }
-export const readerName = (by: string | null) => ({ gemini: 'Read by Gemini', keywords: 'Read by the simple backup reader', sample: 'Sample data', nobody: 'Not read by AI' })[by ?? ''] ?? '';
 
 const ACTOR: Record<Activity['actor'], { icon: IconName; look: string }> = {
   agent: { icon: 'spark', look: 'bg-carbon-tint text-carbon' },
@@ -157,7 +175,7 @@ const ACTOR: Record<Activity['actor'], { icon: IconName; look: string }> = {
 };
 // A feed grouped by day, newest first.
 export function ActivityList({ items, showClient = false }: { items: Activity[]; showClient?: boolean }) {
-  if (!items.length) return <p className="text-soft">Nothing yet. Run the daily check to see the agent work.</p>;
+  if (!items.length) return <p className="text-soft">Nothing yet. Choose “Check now” on the dashboard to start.</p>;
   const groups: [string, Activity[]][] = [];
   for (const a of items) {
     const last = groups[groups.length - 1];
@@ -167,7 +185,7 @@ export function ActivityList({ items, showClient = false }: { items: Activity[];
     <div className="space-y-4">
       {groups.map(([date, list]) => (
         <section key={date}>
-          <h3 className="num mb-1 text-xs font-semibold tracking-wide text-faint uppercase [font-stretch:100%]">{day(date)}</h3>
+          <h3 className="num mb-1 text-sm font-semibold tracking-normal text-soft [font-stretch:100%]">{day(date)}</h3>
           <ol>
             {list.map((a) => {
               const who = ACTOR[a.actor] ?? ACTOR.agent;
@@ -198,7 +216,7 @@ export const Schedule = ({ list, currency }: { list: Instalment[]; currency: str
 export const ADVICE = { keep: 'Keep the charge', credit: 'Remove the charge', ask: 'Ask the client' } as const;
 export const Proof = ({ f }: { f: Finding }) => (
   <>
-    <p className="flex items-start gap-2 text-sm"><Icon name="search" className="mt-0.5 size-4 text-faint" /><span><span className="font-semibold">{f.advice === 'ask' ? 'No clear evidence.' : `Advice: ${ADVICE[f.advice].toLowerCase()}.`}</span> {f.reason}.</span></p>
+    <p className="flex items-start gap-2 text-sm"><Icon name="search" className="mt-0.5 size-4 text-faint" /><span><span className="font-semibold">{f.advice === 'ask' ? 'No clear proof found.' : `We suggest: ${ADVICE[f.advice].toLowerCase()}.`}</span> {f.reason}.</span></p>
     {f.quotes.map((q, n) => (
       <figure key={n} className="mt-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-text">
         <blockquote className="text-sm [overflow-wrap:anywhere]">“{q.quote}”</blockquote>
@@ -209,7 +227,7 @@ export const Proof = ({ f }: { f: Finding }) => (
 );
 
 const STEP: Record<Step['kind'], IconName> = { read: 'mail', ai: 'spark', evidence: 'search', check: 'check', result: 'arrow' };
-// Every decision, step by step. The newest one starts open.
+// Every decision, step by step.
 export const Traces = ({ list }: { list: Trace[] }) => (
   <div className="divide-y divide-line">
     {list.map((t, n) => (

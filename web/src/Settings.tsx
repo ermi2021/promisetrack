@@ -5,8 +5,8 @@ import type { Limits, Overview, Preference } from './types.ts';
 import { Button, buttonLook, Icon, type IconName, Note, PageTitle, Pill } from './ui.tsx';
 
 const MODES = [
-  ['manual', 'Manual', 'You approve every email before it is sent.'],
-  ['autopilot', 'Autopilot', 'The agent sends check-ins, reminders, follow-ups and plan offers inside your limits, and records clear bank matches. Final notices, disputes and other replies still need you.'],
+  ['manual', 'Manual', 'You say yes to every email before it goes out. Best while you get to know PromiseTrack.'],
+  ['autopilot', 'Autopilot', 'Routine emails go out by themselves, and clear payments are recorded. You still decide on disputes, final notices and anything unusual.'],
 ] as const;
 
 const Section = ({ icon, title, status, children }: { icon: IconName; title: string; status?: ReactNode; children: ReactNode }) => (
@@ -43,12 +43,12 @@ function Learned({ version, act, busy }: { version: number; act: (work: () => Pr
   const { data } = useData<Preference[]>('/preferences', version);
   const [text, setText] = useState('');
   return (
-    <Section icon="spark" title="What the agent has learned">
-      <p className="text-soft">When you edit or reject a draft, the agent may suggest a preference. It is used only after you confirm it, and only changes wording and tone.</p>
+    <Section icon="spark" title="Your writing style">
+      <p className="text-soft">When you change an email, we may suggest a rule for next time. It only affects wording, and only after you say yes.</p>
       {!!data?.length && <ul className="mt-4 space-y-2">{data.map((p) => <PreferenceRow key={p.id} p={p} act={act} busy={busy} />)}</ul>}
-      <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={async (e) => { e.preventDefault(); if (await act(() => api('/preferences', { clientId: null, body: text }), 'Preference saved')) setText(''); }}>
+      <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={async (e) => { e.preventDefault(); if (await act(() => api('/preferences', { clientId: null, body: text }), 'Saved')) setText(''); }}>
         <label className="sr-only" htmlFor="pref">Add a preference for every client</label>
-        <input id="pref" className="field" maxLength={200} placeholder="For every client, for example: keep emails short" value={text} onChange={(e) => setText(e.target.value)} />
+        <input id="pref" className="field" maxLength={200} placeholder="For example: keep emails short" value={text} onChange={(e) => setText(e.target.value)} />
         <Button type="submit" className="h-auto! min-h-10 shrink-0" disabled={busy || text.trim().length < 5}>Add</Button>
       </form>
     </Section>
@@ -56,27 +56,47 @@ function Learned({ version, act, busy }: { version: number; act: (work: () => Pr
 }
 export const PreferenceRow = ({ p, act, busy }: { p: Preference; act: (work: () => Promise<unknown>, done?: string) => Promise<boolean>; busy: boolean }) => (
   <li className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3.5 py-2.5 ${p.state === 'suggested' ? 'bg-canary text-canary-ink' : 'bg-desk'}`}>
-    <span className="min-w-0 flex-1 basis-48 text-sm"><span className="font-medium">{p.body}</span>{p.state === 'suggested' && <span className="block text-xs">Suggested after your last edit</span>}</span>
-    {p.state === 'suggested' && <Button size="sm" disabled={busy} onClick={() => act(() => api(`/preferences/${p.id}`, { state: 'active' }), 'The agent will follow this from now on')}>Use this</Button>}
-    <Button size="sm" kind="quiet" disabled={busy} onClick={() => act(() => api(`/preferences/${p.id}`, { state: 'removed' }), 'Preference removed')}>{p.state === 'suggested' ? 'No thanks' : 'Remove'}</Button>
+    <span className="min-w-0 flex-1 basis-48 text-sm"><span className="font-medium">{p.body}</span>{p.state === 'suggested' && <span className="block text-xs">Based on a change you made. Use it from now on?</span>}</span>
+    <span className="flex gap-1">
+    {p.state === 'suggested' && <Button size="sm" disabled={busy} onClick={() => act(() => api(`/preferences/${p.id}`, { state: 'active' }), 'Saved. We will write like this from now on')}>Yes</Button>}
+    <Button size="sm" kind="quiet" disabled={busy} onClick={() => act(() => api(`/preferences/${p.id}`, { state: 'removed' }), 'Removed')}>{p.state === 'suggested' ? 'No thanks' : 'Remove'}</Button>
+    </span>
   </li>
 );
 
 export function Settings({ o, act, busy, route, version }: { version: number; o: Overview; act: (work: () => Promise<unknown>, done?: string) => Promise<boolean>; busy: boolean; route: string }) {
   const [form, setForm] = useState({ mode: o.mode, graceDays: o.graceDays, agency: o.agency, limits: o.limits });
-  const limit = (key: keyof Limits, label: string, unit: string, min: number, max: number) => (
-    <label className="block"><span className="text-sm font-medium">{label}</span>
-      <span className="mt-1 flex items-center gap-2"><input type="number" min={min} max={max} required className="field num w-20!" value={form.limits[key]} onChange={(e) => setForm({ ...form, limits: { ...form.limits, [key]: Number(e.target.value) } })} /><span className="text-sm text-soft">{unit}</span></span></label>
+  const number = (label: string, value: number, min: number, max: number, set: (n: number) => void) => (
+    <input type="number" aria-label={label} min={min} max={max} required className="field num mx-1 inline-block w-18! px-2! py-1! text-center font-semibold" value={value} onChange={(e) => set(Number(e.target.value))} />
   );
+  const limit = (key: keyof Limits, label: string, min: number, max: number) => number(label, form.limits[key], min, max, (n) => setForm({ ...form, limits: { ...form.limits, [key]: n } }));
   const daysLeft = o.google.connectedAt ? Math.ceil(7 - (Date.now() - Date.parse(o.google.connectedAt)) / 864e5) : null;
+
+  const mail = (
+      <Section key="mail" icon="mail" title="Your Gmail and calendar" status={o.kind !== 'demo' && (o.google.email ? <Pill tone="paid">Connected</Pill> : <Pill tone="due">Not connected</Pill>)}>
+        {route.includes('google=failed') && <div className="mb-3"><Note tone="pink">Google did not connect. Try again, and allow every permission on the Google screen.</Note></div>}
+        {o.kind === 'demo' ? <p className="text-soft">The demo never sends real email, so there is nothing to connect.</p>
+          : o.google.email ? (
+            <>
+              <p>Connected as <span className="font-semibold [overflow-wrap:anywhere]">{o.google.email}</span>.</p>
+              {daysLeft !== null && <p className="mt-1 text-sm text-soft">{daysLeft > 0 ? `While your Google app is in testing mode, reconnect within ${daysLeft} day${daysLeft === 1 ? '' : 's'}.` : 'The connection has probably expired. Reconnect to keep sending.'}</p>}
+              <div className="mt-4 flex gap-2"><a href="/api/google/connect" className={buttonLook('plain')}>Reconnect</a><Button kind="danger" disabled={busy} onClick={() => act(() => api('/google/disconnect', {}), 'Google disconnected')}>Disconnect</Button></div>
+            </>
+          ) : o.google.ready ? (
+            <><p className="text-soft">Emails come from your own address, replies are read for you, and promised dates go in your calendar.</p><a href="/api/google/connect" className={`${buttonLook()} mt-4 w-full sm:w-auto`}>Connect Google</a></>
+          ) : <p className="text-soft">Google is not set up for this app yet. The person who installed it can add it.</p>}
+      </Section>
+  );
+  const connectFirst = o.kind === 'live' && !o.google.email;
 
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle title="Settings" />
       <div className="space-y-5">
+        {connectFirst && mail}
         <form className="sheet space-y-6 p-5 sm:p-6" onSubmit={(e) => { e.preventDefault(); void act(() => api('/settings', form, 'PUT'), 'Settings saved'); }}>
           <fieldset>
-            <legend className="text-lg font-semibold">How much can the agent do alone?</legend>
+            <legend className="text-lg font-semibold">How much should we do for you?</legend>
             <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
               {MODES.map(([value, name, text]) => {
                 const on = form.mode === value;
@@ -91,43 +111,28 @@ export function Settings({ o, act, busy, route, version }: { version: number; o:
               })}
             </div>
           </fieldset>
-          <div className="grid gap-5 sm:grid-cols-[10rem_1fr]">
-            <label className="block"><span className="font-semibold">Grace period</span>
-              <span className="mt-1 flex items-center gap-2"><input type="number" min={0} max={10} className="field num w-20!" value={form.graceDays} onChange={(e) => setForm({ ...form, graceDays: Number(e.target.value) })} /><span className="text-sm text-soft">days</span></span></label>
-            <label className="block"><span className="font-semibold">Agency name</span>
-              <input className="field mt-1" maxLength={80} value={form.agency} onChange={(e) => setForm({ ...form, agency: e.target.value })} /></label>
-          </div>
-          <p className="-mt-3 text-sm text-soft">The grace period is how many business days to wait after a promised date before following up. The agency name signs your emails.</p>
+          <label className="block"><span className="font-semibold">Your agency name</span><span className="block text-sm text-soft">This is how emails are signed.</span>
+            <input className="field mt-1.5" maxLength={80} value={form.agency} onChange={(e) => setForm({ ...form, agency: e.target.value })} /></label>
           <fieldset className="border-t border-line pt-5">
-            <legend className="float-left mb-1 w-full font-semibold">Payment plan limits</legend>
-            <p className="clear-both text-sm text-soft">The agent never offers more than this, whatever a client writes.</p>
-            <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
-              {limit('maxInstalments', 'At most', 'payments', 1, 12)}{limit('maxPlanDays', 'Finished within', 'days', 7, 365)}{limit('minFirstPct', 'First payment', '% or more', 5, 100)}
-            </div>
+            <legend className="float-left mb-1 w-full font-semibold">Your rules</legend>
+            <p className="clear-both text-sm text-soft">We never go past these, whatever a client writes.</p>
+            <ul className="mt-3 space-y-3 leading-9">
+              <li>If a client asks for more time, offer at most {limit('maxInstalments', 'Most payments in a plan', 1, 12)} payments over {limit('maxPlanDays', 'Longest plan in days', 7, 365)} days.</li>
+              <li>The first payment must be at least {limit('minFirstPct', 'Smallest first payment in percent', 5, 100)} % of the total.</li>
+              <li>If a promised payment is late, wait {number('Business days to wait', form.graceDays, 0, 10, (n) => setForm({ ...form, graceDays: n }))} working day{form.graceDays === 1 ? '' : 's'} before we follow up.</li>
+            </ul>
           </fieldset>
           <Button kind="main" type="submit" className="w-full sm:w-auto" disabled={busy || !form.agency.trim()}>Save settings</Button>
         </form>
+
+        {!connectFirst && mail}
 
         <Learned version={version} act={act} busy={busy} />
 
         <Appearance />
 
-        <Section icon="mail" title="Gmail and Google Calendar" status={o.kind !== 'demo' && (o.google.email ? <Pill tone="paid">Connected</Pill> : <Pill tone="due">Not connected</Pill>)}>
-          {route.includes('google=failed') && <div className="mb-3"><Note tone="pink">Google did not connect. Try again, and allow every permission on the Google screen.</Note></div>}
-          {o.kind === 'demo' ? <p className="text-soft">The demo never sends real email, so there is nothing to connect.</p>
-            : o.google.email ? (
-              <>
-                <p>Connected as <span className="font-semibold [overflow-wrap:anywhere]">{o.google.email}</span>.</p>
-                {daysLeft !== null && <p className="mt-1 text-sm text-soft">{daysLeft > 0 ? `While your Google app is in testing mode, reconnect within ${daysLeft} day${daysLeft === 1 ? '' : 's'}.` : 'The connection has probably expired. Reconnect to keep sending.'}</p>}
-                <div className="mt-4 flex gap-2"><a href="/api/google/connect" className={buttonLook('plain')}>Reconnect</a><Button kind="danger" disabled={busy} onClick={() => act(() => api('/google/disconnect', {}), 'Google disconnected')}>Disconnect</Button></div>
-              </>
-            ) : o.google.ready ? (
-              <><p className="text-soft">Lets the agent send reminders, read replies and add promised dates to your calendar.</p><a href="/api/google/connect" className={`${buttonLook()} mt-4 w-full sm:w-auto`}>Connect Google</a></>
-            ) : <p className="text-soft">Add the Google keys to the server first. The README explains how.</p>}
-        </Section>
-
-        <Section icon="spark" title="Gemini" status={o.gemini ? <Pill tone="paid">Connected</Pill> : <Pill tone="due">No key</Pill>}>
-          <p className="text-soft">{o.gemini ? 'Gemini reads client replies, weighs evidence and writes the emails.' : o.kind === 'demo' ? 'The demo is using a simple backup reader that understands common phrases only.' : 'Every client reply will come to you to read.'}</p>
+        <Section icon="spark" title="AI assistant" status={o.gemini ? <Pill tone="paid">On</Pill> : <Pill tone="due">Off</Pill>}>
+          <p className="text-soft">{o.gemini ? 'Google Gemini reads replies and writes emails for you. It never changes an amount.' : o.kind === 'demo' ? 'This demo uses a simple reader that understands common phrases only.' : 'Every client reply will come to you to read.'}</p>
         </Section>
       </div>
     </div>

@@ -133,6 +133,7 @@ export function createApp(db: Db) {
       today: today(w), kind: w.kind, agency: w.agency, mode: w.mode, graceDays: w.grace_days, waiting: waiting.n,
       totals: [...totals.values()].sort((a, b) => b.owed - a.owed), promises, lastRun: lastRun ?? null, activity,
       forecast: open.length ? { currency: main, weeks: forecast(open, history, today(w)), test: backtest(history) } : null, drafts, bankWaiting: bank.n,
+      yours: invoices.filter((i) => i.balance > 0 && (i.hold === 'claimed_paid' || i.hold === 'owner')).map((i) => ({ id: i.id, client: i.client, hold: i.hold })),
       limits: { maxInstalments: w.max_instalments, maxPlanDays: w.max_plan_days, minFirstPct: w.min_first_pct },
       gemini: geminiReady(), google: { ready: googleReady(), email: g?.email ?? null, connectedAt: g?.connected_at ?? null },
     });

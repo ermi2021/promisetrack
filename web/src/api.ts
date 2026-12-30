@@ -65,5 +65,3 @@ export const money = (cents: number, currency = 'USD') =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
 const at = (d: string) => new Date(d + 'T00:00:00Z');
 export const day = (d: string) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(at(d));
-export const addDays = (d: string, n: number) => new Date(at(d).getTime() + n * 864e5).toISOString().slice(0, 10);
-export const weekday = (d: string) => at(d).getUTCDay();

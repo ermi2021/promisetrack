@@ -13,7 +13,7 @@ export interface BankPayment { id: number; booked_on: string; amount_cents: numb
 export interface Preference { id: number; client_id: number | null; client: string | null; body: string; state: 'suggested' | 'active' }
 export interface Client { id: number; name: string; contact: string; email: string; group: Group; override: Group | null; effective: Group; why: string; usualDelay: number | null; invoices: number; kept: number; broken: number; open: number; owed: number; currency: string; preferences: Preference[] }
 export interface Overview {
-  forecast: Forecast | null; drafts: { unchanged: number; total: number }; bankWaiting: number; limits: Limits;
+  forecast: Forecast | null; drafts: { unchanged: number; total: number }; bankWaiting: number; yours: { id: number; client: string; hold: 'claimed_paid' | 'owner' }[]; limits: Limits;
   today: string; kind: 'demo' | 'live'; agency: string; mode: 'manual' | 'autopilot'; graceDays: number; waiting: number;
   totals: Totals[]; promises: { id: number; invoiceId: number; client: string; currency: string; cents: number; due_on: string; state: string }[];
   lastRun: { state: string; result: any; error: string | null; finished_at: string | null } | null; activity: Activity[];

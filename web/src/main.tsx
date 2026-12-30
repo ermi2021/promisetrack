@@ -78,7 +78,7 @@ function Welcome({ ownerLogin, done }: { ownerLogin: boolean; done: () => Promis
             <div className="ml-5 border-l-2 border-dashed border-line py-2 pl-5 text-sm font-medium text-soft sm:ml-8"><span className="inline-flex items-center gap-1.5"><Icon name="spark" className="size-4 text-carbon" />The agent reads it</span></div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl bg-canary p-5 text-canary-ink shadow-card"><Icon name="calendar" /><p className="mt-3 text-lg font-semibold">$2,400 expected Friday</p><p className="mt-1 text-sm">Reminders wait. If it does not arrive, the agent follows up.</p></div>
-              <div className="rounded-2xl bg-pink p-5 text-pink-ink shadow-card"><Icon name="alert" /><p className="mt-3 text-lg font-semibold">$1,000 paused</p><p className="mt-1 text-sm">It searches the contract for proof and drafts an answer for you.</p></div>
+              <div className="rounded-2xl bg-pink p-5 text-pink-ink shadow-card"><Icon name="alert" /><p className="mt-3 text-lg font-semibold">$1,000 paused</p><p className="mt-1 text-sm">It looks for proof in the contract and writes an answer for you.</p></div>
             </div>
           </div>
         </div>
@@ -99,9 +99,9 @@ function Workspace({ signOut }: { signOut: () => Promise<void> }) {
 
   const { job, follow } = useJob((j) => {
     refresh();
-    if (j.state === 'failed') return setMessage({ text: `The run stopped: ${j.error}`, bad: true });
+    if (j.state === 'failed') return setMessage({ text: `The check stopped: ${j.error}`, bad: true });
     const r = j.result;
-    setMessage({ text: j.kind === 'replies' ? 'The agent read the reply' : `Checked ${r.checked} invoices. ${r.sent} sent, ${r.waiting} waiting for you${r.missed ? `, ${r.missed} missed promise${r.missed === 1 ? '' : 's'}` : ''}.` });
+    setMessage({ text: j.kind === 'replies' ? 'The reply was read' : `All invoices checked. ${r.sent || 'No'} email${r.sent === 1 ? '' : 's'} sent${r.waiting ? `, ${r.waiting} need${r.waiting === 1 ? 's' : ''} your OK` : ''}.` });
   });
   useEffect(() => { if (!message || message.bad) return; const t = setTimeout(() => setMessage(null), 6000); return () => clearTimeout(t); }, [message]);
 
@@ -122,41 +122,64 @@ function Workspace({ signOut }: { signOut: () => Promise<void> }) {
   const leave = () => act(async () => { await api('/logout', {}); await signOut(); });
   const badge = (n: number, extra = '') => n > 0 && <span className={`num grid min-w-5 place-items-center rounded-full bg-carbon px-1.5 text-[11px] leading-5 font-bold text-white ${extra}`}>{n}</span>;
 
+  const restart = () => act(async () => { await api('/demo', {}); location.hash = '/'; }, 'The demo is back to the start');
+  const out = o.kind === 'demo' ? 'Leave demo' : 'Sign out';
+  const tool = 'grid size-9 shrink-0 place-items-center rounded-full transition-colors';
+  const tools = (
+    <>
+      <ThemeButton />
+      <a href="#/settings" aria-label="Settings" title="Settings" aria-current={isOn('/settings') ? 'page' : undefined} className={`${tool} ${isOn('/settings') ? 'bg-carbon-tint text-carbon' : 'text-soft hover:bg-desk hover:text-text'}`}><Icon name="settings" className="size-[18px]" /></a>
+      <button type="button" aria-label={out} title={out} onClick={leave} className={`${tool} text-soft hover:bg-desk hover:text-text`}><Icon name="logout" className="size-[18px]" /></button>
+    </>
+  );
+
   return (
-    <div className="min-h-dvh pb-28 lg:pb-16">
-      <header className="sticky top-0 z-30 border-b border-line/80 bg-surface/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:h-16 sm:px-6">
-          <a href="#/" aria-label="PromiseTrack dashboard"><Logo /></a>
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
-            {TABS.map(([to, name]) => (
-              <a key={to} href={`#${to}`} aria-current={isOn(to) ? 'page' : undefined}
-                className={`flex items-center gap-2 rounded-full px-3 py-1.5 font-medium xl:px-3.5 transition-colors ${isOn(to) ? 'bg-carbon-tint text-carbon' : 'text-soft hover:bg-desk hover:text-text'}`}>
-                {name}{to === '/approvals' && badge(o.waiting)}{to === '/payments' && badge(o.bankWaiting)}
-              </a>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden max-w-48 truncate text-sm text-soft xl:inline">{o.agency}</span>
-            <ThemeButton />
-            <a href="#/settings" aria-label="Settings" title="Settings" aria-current={isOn('/settings') ? 'page' : undefined} className={`grid size-9 shrink-0 place-items-center rounded-full transition-colors ${isOn('/settings') ? 'bg-carbon-tint text-carbon' : 'text-soft hover:bg-desk hover:text-text'}`}><Icon name="settings" className="size-[18px]" /></a>
-            <Button kind="quiet" size="sm" className="px-2! lg:px-3!" aria-label={o.kind === 'demo' ? 'Leave demo' : 'Sign out'} title={o.kind === 'demo' ? 'Leave demo' : 'Sign out'} onClick={leave}><Icon name="logout" className="size-4" /><span className="hidden xl:inline">{o.kind === 'demo' ? 'Leave demo' : 'Sign out'}</span></Button>
+    <div className="min-h-dvh pb-28 lg:pb-0 lg:pl-60">
+      {/* Wide screens: everything lives in one side bar, so the page itself stays quiet. */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto border-r border-line bg-surface px-4 py-5 lg:flex">
+        <a href="#/" aria-label="PromiseTrack dashboard" className="px-2"><Logo /></a>
+        <nav className="mt-8 space-y-1" aria-label="Main">
+          {TABS.map(([to, name, icon]) => (
+            <a key={to} href={`#${to}`} aria-current={isOn(to) ? 'page' : undefined}
+              className={`flex h-10 items-center gap-3 rounded-xl px-3 font-medium transition-colors ${isOn(to) ? 'bg-carbon-tint font-semibold text-carbon' : 'text-soft hover:bg-desk hover:text-text'}`}>
+              <Icon name={icon} className="size-[19px]" /><span className="flex-1">{name}</span>{to === '/approvals' && badge(o.waiting)}{to === '/payments' && badge(o.bankWaiting)}
+            </a>
+          ))}
+        </nav>
+        <div className="mt-auto space-y-4 pt-6">
+          {o.kind === 'demo' && (
+            <section className="rounded-2xl bg-canary p-3.5 text-canary-ink" aria-label="Demo controls">
+              <p className="text-sm">In this demo, today is</p><p className="num font-semibold">{day(o.today)}</p>
+              <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                <DemoButton disabled={busy} onClick={() => start('/demo/advance', { days: 1 })}>Next day</DemoButton>
+                <DemoButton disabled={busy} onClick={() => start('/demo/advance', { days: 7 })}>Skip a week</DemoButton>
+              </div>
+              <button type="button" disabled={busy} onClick={restart} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"><Icon name="restart" className="size-3.5" />Start over</button>
+            </section>
+          )}
+          <div className="border-t border-line pt-4">
+            <p className="truncate px-2 font-semibold" title={o.agency}>{o.agency}</p>
+            <div className="mt-1 flex items-center gap-1">{tools}</div>
           </div>
         </div>
+      </aside>
+
+      {/* Phones and tablets */}
+      <header className="sticky top-0 z-30 border-b border-line/80 bg-surface/90 backdrop-blur-xl lg:hidden">
+        <div className="flex h-14 items-center px-4 sm:px-6"><a href="#/" aria-label="PromiseTrack dashboard"><Logo /></a><div className="ml-auto flex items-center gap-1">{tools}</div></div>
         {o.kind === 'demo' && (
-          <div className="border-t border-canary-strong/30 bg-canary/80 text-canary-ink">
-            <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-1.5 sm:px-6">
-              <p className="min-w-0 flex-1 truncate text-sm"><span className="font-semibold">Demo</span><span className="hidden sm:inline"> with sample data. Today is</span><span className="sm:hidden"> ·</span> <strong className="font-semibold">{day(o.today)}</strong></p>
-              <DemoButton disabled={busy} onClick={() => start('/demo/advance', { days: 1 })}><span className="sm:hidden">+1 day</span><span className="hidden sm:inline">Next day</span></DemoButton>
-              <DemoButton disabled={busy} onClick={() => start('/demo/advance', { days: 7 })}><span className="sm:hidden">+1 week</span><span className="hidden sm:inline">Skip a week</span></DemoButton>
-              <DemoButton disabled={busy} aria-label="Start over" onClick={() => act(async () => { await api('/demo', {}); location.hash = '/'; }, 'The demo is back to the start')}><Icon name="restart" className="size-4" /><span className="hidden sm:inline">Start over</span></DemoButton>
-            </div>
+          <div className="flex items-center gap-2 bg-canary px-4 py-1.5 text-canary-ink sm:px-6">
+            <p className="min-w-0 flex-1 truncate text-sm">Demo · <strong className="font-semibold">{day(o.today)}</strong></p>
+            <DemoButton disabled={busy} aria-label="Next day" onClick={() => start('/demo/advance', { days: 1 })}>+1 day</DemoButton>
+            <DemoButton disabled={busy} aria-label="Skip a week" onClick={() => start('/demo/advance', { days: 7 })}>+1 week</DemoButton>
+            <DemoButton disabled={busy} aria-label="Start over" onClick={restart}><Icon name="restart" className="size-4" /></DemoButton>
           </div>
         )}
       </header>
 
-      <main key={path} className="mx-auto max-w-6xl animate-rise px-4 py-5 sm:px-6 sm:py-8">
+      <main className="mx-auto max-w-[68rem] px-4 py-6 sm:px-6 sm:py-9 lg:px-9 lg:pb-16">
         {invoice ? <InvoicePage key={invoice[1]} id={Number(invoice[1])} version={version} o={o} act={act} follow={follow} busy={busy} />
-          : path === '/invoices' ? <Invoices version={version} act={act} busy={busy} />
+          : path === '/invoices' ? <Invoices key={route} version={version} act={act} busy={busy} show={route.split('show=')[1]} />
           : path === '/approvals' ? <Approvals version={version} act={act} busy={busy} />
           : path === '/settings' ? <Settings o={o} act={act} busy={busy} route={route} version={version} />
           : path === '/payments' ? <Payments version={version} o={o} act={act} busy={busy} />
@@ -176,7 +199,7 @@ function Workspace({ signOut }: { signOut: () => Promise<void> }) {
         </div>
       </nav>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 lg:bottom-6" role="status" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 top-[6.75rem] z-40 flex justify-center px-4 lg:top-3 lg:left-60 lg:justify-end lg:px-9" role="status" aria-live="polite">
         {(job || message) && (
           <div className={`pointer-events-auto flex w-full max-w-xl animate-rise items-center gap-3 rounded-2xl px-4 py-3 font-medium shadow-float sm:w-auto ${!job && message?.bad ? 'bg-pink text-pink-ink' : 'bg-text text-surface'}`}>
             {job ? <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-surface/30 border-t-surface" /> : <Icon name={message?.bad ? 'alert' : 'check'} className="size-4" />}
@@ -202,7 +225,7 @@ function ThemeButton() {
 }
 
 const DemoButton = (p: ButtonHTMLAttributes<HTMLButtonElement>) => (
-  <button type="button" {...p} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-canary-strong/40 bg-surface/80 px-2.5 text-[13px] font-semibold text-canary-ink shadow-sm hover:bg-surface" />
+  <button type="button" {...p} className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-surface px-2 whitespace-nowrap sm:px-2.5 lg:px-1 text-[13px] font-semibold text-canary-ink shadow-sm hover:bg-surface" />
 );
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
