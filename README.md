@@ -18,9 +18,9 @@ Open http://localhost:3000 and choose **Open the demo**. If you set `PORT` in `.
 
 ### A three-minute demo
 
-1. Choose **Run daily check**. The agent checks in on invoices due soon, sends reminders, and drafts a final notice.
+1. Choose **Check now**. The agent checks in on invoices due soon, sends reminders, and prepares a final notice for you to approve.
 2. Open **Larkspur Outdoor**, pick **Needs time and disputes a line**, and send it as the client.
-3. In **Approvals**, see the contract and email quotes the agent found, and the payment plan it offers. Approve it.
+3. In **Approvals**, open the Larkspur reply. See the contract and email quotes the agent found, and the payment plan it offers. Approve it.
 4. Go back to the invoice and pick **Accepts the plan**. Each payment becomes a tracked promise.
 5. In **Payments**, choose **Use a sample statement**. Clear payments are matched, and one with a missing bank fee asks you.
 6. Choose **Skip a week** three times. The second payment is missed, and the agent follows up by itself.

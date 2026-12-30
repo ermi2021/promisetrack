@@ -8,7 +8,7 @@ One Node.js server serves the React app, answers the API and runs background job
 
 **The daily check**
 
-1. GitHub Actions calls the server, or the owner presses *Run daily check*. The server saves a job and answers at once.
+1. GitHub Actions calls the server, or the owner presses *Check now*. The server saves a job and answers at once.
 2. The job reads new replies in the email threads the agent started.
 3. For each invoice, the rules engine chooses one action, or decides to wait.
 4. Gemini writes the reminders. Code checks each one, and uses a plain version if a check fails.
